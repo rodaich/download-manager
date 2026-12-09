@@ -73,6 +73,23 @@ class DownloadManager(
         val onDuplicateStrategy = props.onDuplicateStrategy
         val context = props.context
         val extraConfig = props.extraConfig
+
+        // If the same URL is submitted again, prefer resuming its unfinished
+        // download over creating a second copy with a numbered filename.
+        // Keep this limited to AddNumbered (the normal "add" behavior) so
+        // explicit OverrideDownload and Abort choices retain their semantics.
+        if (onDuplicateStrategy == AddNumbered) {
+            val normalizedLink = normalizeDownloadLink(newItem.link)
+            val unfinishedMatch = dlListDb.getAll().firstOrNull { existing ->
+                existing.status != DownloadStatus.Completed &&
+                    normalizeDownloadLink(existing.link) == normalizedLink
+            }
+            if (unfinishedMatch != null) {
+                resume(unfinishedMatch.id, context)
+                return unfinishedMatch.id
+            }
+        }
+
         newItem.validateItem()
         require(PathValidator.isValidPath(newItem.folder)) { "folder of new download is not valid: ${newItem.folder}" }
         require(PathValidator.canWriteToThisPath(newItem.folder)) { "can't write to this new download's folder: ${newItem.folder}" }
@@ -141,6 +158,9 @@ class DownloadManager(
 //        println("download created ${job.id}")
         return job.id
     }
+
+    private fun normalizeDownloadLink(link: String): String =
+        link.trim().substringBefore('#')
 
     private val jobModificationLock = Any()
     private fun createJob(downloadItem: IDownloadItem): DownloadJob {
