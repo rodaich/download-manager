@@ -73,6 +73,7 @@ class DownloadManager(
         val onDuplicateStrategy = props.onDuplicateStrategy
         val context = props.context
         val extraConfig = props.extraConfig
+        newItem.validateItem()
 
         // If the same URL is submitted again, prefer resuming its unfinished
         // download over creating a second copy with a numbered filename.
@@ -90,7 +91,6 @@ class DownloadManager(
             }
         }
 
-        newItem.validateItem()
         require(PathValidator.isValidPath(newItem.folder)) { "folder of new download is not valid: ${newItem.folder}" }
         require(PathValidator.canWriteToThisPath(newItem.folder)) { "can't write to this new download's folder: ${newItem.folder}" }
         require(FileNameValidator.isValidFileName(newItem.name)) { "name of new download is not valid: ${newItem.name}" }
